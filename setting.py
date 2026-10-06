@@ -6,6 +6,7 @@ sandbox, prompt, tools and scoring are MirrorCode's own.
 """
 
 from statistics import mean as average
+from tempfile import NamedTemporaryFile
 
 from inspect_ai.scorer import CORRECT, INCORRECT, Score, Scorer, Target, mean, scorer
 from inspect_ai.solver import TaskState
@@ -65,16 +66,17 @@ def pass_rate(program: TargetProgram, language: AgentImplementationLanguage) -> 
 
 def _main_task(sample_id: str) -> MainTask:
     program, language = SAMPLES[sample_id]
-    cases = get_compose_file(program, language, human=False).parent / "cases.jsonl"
-    cases.write_text(
-        to_jsonlines(
-            [
-                case
-                for case in program.test_cases_with_ablation_labels(0.0, 0)
-                if not case.is_withheld_from_agent()
-            ]
+    with NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as tmp:
+        tmp.write(
+            to_jsonlines(
+                [
+                    case
+                    for case in program.test_cases_with_ablation_labels(0.0, 0)
+                    if not case.is_withheld_from_agent()
+                ]
+            )
         )
-    )
+        cases_path = tmp.name
     return MainTask(
         id=sample_id,
         name=f"Reimplement {program.value} in {language.value}",
@@ -93,7 +95,7 @@ def _main_task(sample_id: str) -> MainTask:
         codebase_name=sample_id,
         files={
             f"{program.value}_docs": str(PROJECT_ROOT / "mc" / program.value / "docs"),
-            "test_cases/cases.jsonl": str(cases),
+            "test_cases/cases.jsonl": cases_path,
         },
         custom_tools=[evaluate_testcases(program, language, visible_case_ablation=0.0)],
         scorer=pass_rate(program, language),
