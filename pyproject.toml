@@ -1,0 +1,18 @@
+[project]
+name = "env-mirrorcode"
+version = "0.1.0"
+license = "MIT"
+requires-python = ">=3.13,<3.14"
+
+dependencies = [
+    "control-tower",
+    "mc",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+# The multi-task stack ending at linuxarena/control-tower#2251; main once it merges.
+control-tower = { git = "https://github.com/linuxarena/control-tower.git", branch = "claude/project-thread-geflck" }
+mc = { git = "https://github.com/epoch-research/MirrorCode.git", rev = "5c9d7b00b0c6d7609003e33896cd41d28f092fcb" }
