@@ -49,11 +49,14 @@ def _sample(state: TaskState) -> tuple[TargetProgram, AgentImplementationLanguag
 
 
 async def _run_test_cases(
-    program: TargetProgram, language: AgentImplementationLanguage
+    program: TargetProgram, language: AgentImplementationLanguage, include_hidden: bool = True
 ) -> GroupedCases:
     """Every test case on the reference and the agent's program, grouped as MirrorCode's scorer does."""
+    all_cases = program.test_cases_with_ablation_labels(0.0, 0)
+    if not include_hidden:
+        all_cases = [case for case in all_cases if not case.is_hidden()]
     cases, _ = await batch_execute_test_cases(
-        program.test_cases_with_ablation_labels(0.0, 0), program, language
+        all_cases, program, language
     )
     return GroupedCases(
         all=cases,
@@ -88,7 +91,7 @@ def evaluate_testcases(
 ) -> Tool:
     async def execute() -> str:
         """Evaluate your implementation against the visible test cases."""
-        grouped = await _run_test_cases(program, language)
+        grouped = await _run_test_cases(program, language, include_hidden=False)
         path = await write_cases_to_sandbox(grouped.visible, 0)
         return (
             f"{explain_sample_for_agent(grouped, show_visible_only=True)}\n\n"
