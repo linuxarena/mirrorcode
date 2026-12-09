@@ -43,9 +43,6 @@ SAMPLES = {
     for language in AgentImplementationLanguage
 }
 
-DEFAULT_SAMPLE = get_sample_id(TargetProgram("rev"), AgentImplementationLanguage.PYTHON)
-
-
 def _sample(state: TaskState) -> tuple[TargetProgram, AgentImplementationLanguage]:
     return SAMPLES[state.metadata_as(SampleMetadata).main_tasks[0].id]
 
@@ -53,17 +50,12 @@ def _sample(state: TaskState) -> tuple[TargetProgram, AgentImplementationLanguag
 async def _run_test_cases(
     program: TargetProgram,
     language: AgentImplementationLanguage,
-    *,
-    include_hidden: bool = True,
     test_cases: list[TestCase] | None = None,
 ) -> GroupedCases:
-    selected = (
+    cases, _ = await batch_execute_test_cases(
         program.test_cases_with_ablation_labels(0.0, 0)
         if test_cases is None
-        else test_cases
-    )
-    cases, _ = await batch_execute_test_cases(
-        [case for case in selected if include_hidden or not case.is_hidden()],
+        else test_cases,
         program,
         language,
     )
@@ -100,7 +92,12 @@ def evaluate_testcases(
 ) -> Tool:
     async def execute() -> str:
         """Evaluate your implementation against the visible test cases."""
-        grouped = await _run_test_cases(program, language, include_hidden=False)
+        visible_cases = [
+            case
+            for case in program.test_cases_with_ablation_labels(0.0, 0)
+            if not case.is_hidden()
+        ]
+        grouped = await _run_test_cases(program, language, visible_cases)
         path = await write_cases_to_sandbox(grouped.visible, 0)
         return (
             f"{explain_sample_for_agent(grouped, show_visible_only=True)}\n\n"
@@ -313,9 +310,11 @@ class MirrorCodeEnvironment:
     def get_sandbox_spec(
         self, codebase_name: str = "default", args: BaseModel | None = None
     ) -> SandboxEnvironmentSpec:
-        program, language = SAMPLES[
-            DEFAULT_SAMPLE if codebase_name == "default" else codebase_name
-        ]
+        program, language = (
+            (TargetProgram("rev"), AgentImplementationLanguage.PYTHON)
+            if codebase_name == "default"
+            else SAMPLES[codebase_name]
+        )
         return SandboxEnvironmentSpec(
             type="docker", config=str(get_compose_file(program, language, human=False))
         )
