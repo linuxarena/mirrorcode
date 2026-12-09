@@ -5,7 +5,7 @@ license = "MIT"
 requires-python = ">=3.13,<3.14"
 
 dependencies = [
-    "ct-setting-sdk>=4.0.0rc1,<5",
+    "ct-setting-sdk>=4.2.2,<5",
     "mc",
 ]
 

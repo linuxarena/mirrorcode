@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 
 [[package]]
@@ -280,17 +280,16 @@ wheels = [
 
 [[package]]
 name = "ct-setting-sdk"
-version = "4.0.0rc1"
+version = "4.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "inspect-ai" },
     { name = "pydantic" },
-    { name = "python-dotenv" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/15/56/2552fc56ee1a0fbfaa0c9daca11562d37c80407977219c3957e576b781e4/ct_setting_sdk-4.0.0rc1.tar.gz", hash = "sha256:ed95964786839962204a3fefa98be8b8afd118a5e6227b0d07504cf96f96c9db", size = 63269, upload-time = "2026-10-13T15:49:41.302Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a9/9f/c642d38d9fe2e2d252939ec4ec264b38b9d241e8ab950f8a853d82b54fd3/ct_setting_sdk-4.2.2.tar.gz", hash = "sha256:aa66441c64864e46ae372f805eec57b823d095f723649c4f8f024e3018e18e1e", size = 63818, upload-time = "2026-12-07T09:25:35.359Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9d/a4/a0da851152f83baccd08e184e8fd9228e635e16a8ede2f6d652e9bc0246a/ct_setting_sdk-4.0.0rc1-py3-none-any.whl", hash = "sha256:206f46375c80e241ffc39658d3489f304b8a6c0f1d8435812dc74ad0317b5c73", size = 67834, upload-time = "2026-10-13T15:49:40.225Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/22/b9e944b022a75985a18550c64c5d20fb1ca870b841fac463f2a7be41f9e7/ct_setting_sdk-4.2.2-py3-none-any.whl", hash = "sha256:33dedea4e8a3d3269d9c6c1a31941af1f5bb054518a80ebc253c093f8967c095", size = 66676, upload-time = "2026-12-07T09:25:34.601Z" },
 ]
 
 [[package]]
@@ -326,7 +325,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ct-setting-sdk", specifier = ">=4.0.0rc1,<5" },
+    { name = "ct-setting-sdk", specifier = ">=4.2.2,<5" },
     { name = "mc", git = "https://github.com/epoch-research/MirrorCode.git?rev=5c9d7b00b0c6d7609003e33896cd41d28f092fcb" },
 ]
 
