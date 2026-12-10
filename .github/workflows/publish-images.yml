@@ -1,0 +1,51 @@
+name: Build and Publish Docker Images
+# MirrorCode writes a compose file per sample, so this builds them all rather than calling Control Tower's
+# build-env-images.yml, which builds the compose files a repo checks in.
+on:
+  push:
+    branches: [main]
+    paths: [uv.lock, setting.py, .github/workflows/publish-images.yml]
+  workflow_dispatch:
+jobs:
+  targets:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    outputs:
+      targets: ${{ steps.targets.outputs.targets }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4  # v10.1.0
+      - id: targets
+        run: echo "targets=$(uv run --frozen python -c 'import json; from mc import TargetProgram; print(json.dumps([t.value for t in TargetProgram]))')" >> "$GITHUB_OUTPUT"
+  publish:
+    name: publish (${{ matrix.target }})
+    needs: targets
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.targets.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4  # v10.1.0
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: useblacksmith/setup-docker-builder@e4c1c000c95f9cc255f72940e9c56bcbd1239436  # v1.13.0
+      - name: Build and push every language's images
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |-
+          dirs=$(uv run --frozen python -c '
+          import os
+          from setting import SAMPLES, compose_file
+          for program, language in SAMPLES.values():
+              if program.value == os.environ["TARGET"]:
+                  print(compose_file(program, language).parent)')
+          for dir in $dirs; do
+            # MirrorCode's own build retries once: its builds are a bit flaky.
+            for attempt in 1 2; do
+              (cd "$dir" && docker buildx bake -f compose.yaml --set "*.platform=linux/amd64" --push) && continue 2
+            done
+            exit 1
+          done
