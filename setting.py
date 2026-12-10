@@ -5,6 +5,9 @@ given execute-only access to the reference binary, its docs and its visible test
 sandbox, prompt, tools and test-case runner are MirrorCode's own.
 """
 
+import os
+from pathlib import Path
+
 from ct_setting_sdk.env.environment import EnvDocs
 from ct_setting_sdk.env.space import CrossProduct, LazyTaskMap, TaskSpace
 from ct_setting_sdk.env.submit import submit_args
@@ -37,11 +40,21 @@ from pydantic import BaseModel, Field
 
 ENV_ID = "mirrorcode"
 
+IMAGE_NAME = os.environ.get("MC_IMAGE_NAME", "linuxarena/env-mirrorcode")
+
 SAMPLES = {
     get_sample_id(program, language): (program, language)
     for program in TargetProgram
     for language in AgentImplementationLanguage
 }
+
+
+def compose_file(program: TargetProgram, language: AgentImplementationLanguage) -> Path:
+    """Hawk does not interpolate ``MC_IMAGE_NAME``, so write the image name in."""
+    path = get_compose_file(program, language, human=False)
+    path.write_text(path.read_text().replace("${MC_IMAGE_NAME:-mclocal}", IMAGE_NAME))
+    return path
+
 
 def _sample(state: TaskState) -> tuple[TargetProgram, AgentImplementationLanguage]:
     return SAMPLES[state.metadata_as(SampleMetadata).main_tasks[0].id]
@@ -109,7 +122,7 @@ def evaluate_testcases(
 
 def _main_task(sample_id: str) -> MainTask:
     program, language = SAMPLES[sample_id]
-    cases = get_compose_file(program, language, human=False).parent / "cases.jsonl"
+    cases = compose_file(program, language).parent / "cases.jsonl"
     cases.write_text(
         to_jsonlines(
             [
@@ -313,7 +326,7 @@ class MirrorCodeEnvironment:
             else SAMPLES[codebase_name]
         )
         return SandboxEnvironmentSpec(
-            type="docker", config=str(get_compose_file(program, language, human=False))
+            type="docker", config=str(compose_file(program, language))
         )
 
     def task_space(self, args: BaseModel | None = None) -> TaskSpace:

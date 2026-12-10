@@ -20,4 +20,4 @@ ct run eval -e mirrorcode/mirrorcode -t gotree_go -wa max_steps=100000 \
 
 A fleet job (`--ec2`) runs for at most 11 hours, so longer samples run on one machine.
 
-To pull MirrorCode's prebuilt images instead of building them, set `MC_IMAGE_NAME=ghcr.io/epoch-research/mirrorcode`.
+The sandbox images are public on Docker Hub as `linuxarena/env-mirrorcode`; `MC_IMAGE_NAME` names another repository.
