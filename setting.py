@@ -40,7 +40,6 @@ from pydantic import BaseModel, Field
 
 ENV_ID = "mirrorcode"
 
-# MirrorCode's images, built by .github/workflows/publish-images.yml.
 IMAGE_NAME = os.environ.get("MC_IMAGE_NAME", "linuxarena/env-mirrorcode")
 
 SAMPLES = {
@@ -51,8 +50,7 @@ SAMPLES = {
 
 
 def compose_file(program: TargetProgram, language: AgentImplementationLanguage) -> Path:
-    """MirrorCode's compose file for a sample, naming its images in ``IMAGE_NAME``, which Hawk does not
-    interpolate from ``MC_IMAGE_NAME``."""
+    """Hawk does not interpolate ``MC_IMAGE_NAME``, so write the image name in."""
     path = get_compose_file(program, language, human=False)
     path.write_text(path.read_text().replace("${MC_IMAGE_NAME:-mclocal}", IMAGE_NAME))
     return path

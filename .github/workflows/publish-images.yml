@@ -1,10 +1,8 @@
 name: Build and Publish Docker Images
-# MirrorCode writes a compose file per sample, so this builds them all rather than calling Control Tower's
-# build-env-images.yml, which builds the compose files a repo checks in.
 on:
   push:
     branches: [main]
-    paths: [uv.lock, setting.py, .github/workflows/publish-images.yml]
+    paths: [uv.lock, .github/workflows/publish-images.yml]
   workflow_dispatch:
 jobs:
   targets:
@@ -43,9 +41,5 @@ jobs:
               if program.value == os.environ["TARGET"]:
                   print(compose_file(program, language).parent)')
           for dir in $dirs; do
-            # MirrorCode's own build retries once: its builds are a bit flaky.
-            for attempt in 1 2; do
-              (cd "$dir" && docker buildx bake -f compose.yaml --set "*.platform=linux/amd64" --push) && continue 2
-            done
-            exit 1
+            (cd "$dir" && docker buildx bake -f compose.yaml --set "*.platform=linux/amd64" --push)
           done
