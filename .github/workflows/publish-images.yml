@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4  # v10.1.0
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
+        if: ${{ !github.event.pull_request.head.repo.fork }}
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -37,6 +38,7 @@ jobs:
           TARGET: ${{ matrix.target }}
           PUSH: ${{ github.ref == 'refs/heads/main' }}
         run: |-
+          set -o pipefail
           dirs=$(uv run --frozen python -c '
           import os
           from setting import SAMPLES, compose_file
@@ -45,10 +47,14 @@ jobs:
                   print(compose_file(program, language).parent)')
           for dir in $dirs; do
             cd "$dir"
+            images=$(docker compose -f compose.yaml config --format json | jq -r '.services | to_entries[] | "\(.key) \(.value.image)"')
             services=()
             while read -r service image; do
-              docker buildx imagetools inspect "$image" > /dev/null 2>&1 || services+=("$service")
-            done < <(docker compose -f compose.yaml config --format json | jq -r '.services | to_entries[] | "\(.key) \(.value.image)"')
+              if ! error=$(docker buildx imagetools inspect "$image" 2>&1 > /dev/null); then
+                [[ "$error" == *"not found"* ]] || { echo "$error"; exit 1; }
+                services+=("$service")
+              fi
+            done <<< "$images"
             if [[ ${#services[@]} -gt 0 ]]; then
               docker buildx bake -f compose.yaml --set "*.platform=linux/amd64" --set "*.output=type=image,push=$PUSH" "${services[@]}"
             fi
