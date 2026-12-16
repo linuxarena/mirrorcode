@@ -50,9 +50,16 @@ SAMPLES = {
 
 
 def compose_file(program: TargetProgram, language: AgentImplementationLanguage) -> Path:
-    """Hawk does not interpolate ``MC_IMAGE_NAME``, so write the image name in."""
+    """Hawk does not interpolate ``MC_IMAGE_NAME``, so write the image name in.
+
+    Debian 11's packages moved to its archive, where only the ``debian/eol`` image looks for them.
+    """
     path = get_compose_file(program, language, human=False)
     path.write_text(path.read_text().replace("${MC_IMAGE_NAME:-mclocal}", IMAGE_NAME))
+    for dockerfile in path.parent.glob("*.Dockerfile"):
+        dockerfile.write_text(
+            dockerfile.read_text().replace("FROM debian:11 ", "FROM debian/eol:bullseye ")
+        )
     return path
 
 

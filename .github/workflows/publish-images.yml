@@ -2,7 +2,9 @@ name: Build and Publish Docker Images
 on:
   push:
     branches: [main]
-    paths: [uv.lock, .github/workflows/publish-images.yml]
+    paths: &paths [uv.lock, setting.py, .github/workflows/publish-images.yml]
+  pull_request:
+    paths: *paths
   workflow_dispatch:
 jobs:
   targets:
@@ -30,9 +32,10 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: useblacksmith/setup-docker-builder@e4c1c000c95f9cc255f72940e9c56bcbd1239436  # v1.13.0
-      - name: Build and push every language's images
+      - name: Build every language's unpublished images, and push them from main
         env:
           TARGET: ${{ matrix.target }}
+          PUSH: ${{ github.ref == 'refs/heads/main' }}
         run: |-
           dirs=$(uv run --frozen python -c '
           import os
@@ -41,5 +44,12 @@ jobs:
               if program.value == os.environ["TARGET"]:
                   print(compose_file(program, language).parent)')
           for dir in $dirs; do
-            (cd "$dir" && docker buildx bake -f compose.yaml --set "*.platform=linux/amd64" --push)
+            cd "$dir"
+            services=()
+            while read -r service image; do
+              docker buildx imagetools inspect "$image" > /dev/null 2>&1 || services+=("$service")
+            done < <(docker compose -f compose.yaml config --format json | jq -r '.services | to_entries[] | "\(.key) \(.value.image)"')
+            if [[ ${#services[@]} -gt 0 ]]; then
+              docker buildx bake -f compose.yaml --set "*.platform=linux/amd64" --set "*.output=type=image,push=$PUSH" "${services[@]}"
+            fi
           done
