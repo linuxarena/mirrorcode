@@ -58,7 +58,9 @@ def compose_file(program: TargetProgram, language: AgentImplementationLanguage) 
     path.write_text(path.read_text().replace("${MC_IMAGE_NAME:-mclocal}", IMAGE_NAME))
     for dockerfile in path.parent.glob("*.Dockerfile"):
         dockerfile.write_text(
-            dockerfile.read_text().replace("FROM debian:11 ", "FROM debian/eol:bullseye ")
+            dockerfile.read_text().replace(
+                "FROM debian:11 ", "FROM debian/eol:bullseye "
+            )
         )
     return path
 
