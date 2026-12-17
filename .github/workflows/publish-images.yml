@@ -11,11 +11,20 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     outputs:
       targets: ${{ steps.targets.outputs.targets }}
+      images: ${{ steps.images.outputs.images }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4  # v10.1.0
       - id: targets
         run: echo "targets=$(uv run --frozen python -c 'import json; from mc import TargetProgram; print(json.dumps([t.value for t in TargetProgram]))')" >> "$GITHUB_OUTPUT"
+      - id: images
+        run: |-
+          images=$(uv run --frozen python -c '
+          import re
+          from setting import IMAGE_NAME, SAMPLES, compose_file
+          composes = [compose_file(*sample).read_text() for sample in SAMPLES.values()]
+          print(*sorted({i for c in composes for i in re.findall(rf"image: ({IMAGE_NAME}:\S+)", c)}))')
+          echo "images=$images" >> "$GITHUB_OUTPUT"
   publish:
     name: publish (${{ matrix.target }})
     needs: targets
@@ -59,3 +68,15 @@ jobs:
               docker buildx bake -f compose.yaml --set "*.platform=linux/amd64" --set "*.output=type=image,push=$PUSH" "${services[@]}"
             fi
           done
+  registry:
+    needs: [targets, publish]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      id-token: write
+    uses: linuxarena/control-tower/.github/workflows/publish-public-env.yml@main
+    with:
+      images: ${{ needs.targets.outputs.images }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
